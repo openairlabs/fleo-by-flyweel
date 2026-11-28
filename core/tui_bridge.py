@@ -210,6 +210,7 @@ _STDLIB_FRAMEWORK_LABELS = {
     "astro": "Astro",
     "webflow": "Webflow",
     "framer": "Framer",
+    "dotsy": "dotsy",
     "nuxt": "Nuxt",
     "sveltekit": "SvelteKit",
     "remix": "Remix / React Router",

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- **dotsy target**: new `dotsy` framework emits `dotsy/blog/<slug>.html` (post page with `<head>` meta + JSON-LD, `<dotsy-config>`, article HTML) and a dotsy section in `agent-handoff.md`.
+
 ## [0.1.0] - 2026-11-25
 
 ### Initial Public Release (`flyweel-fleo`)

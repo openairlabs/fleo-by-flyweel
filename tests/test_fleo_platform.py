@@ -120,7 +120,7 @@ def test_untrusted_text_fencing_strips_breakout_tags():
     assert "\x00" not in fenced
 
 
-@pytest.mark.parametrize("framework", ["nextjs", "astro", "webflow", "framer", "nuxt", "sveltekit", "remix", "markdown"])
+@pytest.mark.parametrize("framework", ["nextjs", "astro", "webflow", "framer", "dotsy", "nuxt", "sveltekit", "remix", "markdown"])
 def test_multi_framework_adaptation_restores_faq_schema_and_handoff(framework):
     sample_mdx = (
         '---\n'
@@ -172,6 +172,50 @@ def test_multi_framework_adaptation_restores_faq_schema_and_handoff(framework):
 
         astro_fm = yaml.safe_load(out["primary_content"].split("---\n", 2)[1])
         assert astro_fm["author"] == "Acme Cloud Team"
+
+
+def test_dotsy_target_emits_post_page_and_handoff_section():
+    mdx = (
+        '---\ntitle: "Branching <Guide>"\ndescription: "How teams isolate database changes."\n'
+        'publishDate: "2026-11-14"\ntags: ["postgres", "devops"]\n'
+        'faq:\n  - question: "Is it fast?"\n    answer: "Yes."\n---\n\n'
+        'Branching creates isolated databases in under two seconds.\n\n## Details\n\nMore text.\n'
+    )
+    out = adapt_article_for_target(
+        raw_formatted_mdx=mdx,
+        slug="branching-guide",
+        keyword="database branching",
+        brand_profile=BrandProfile(company_name="Acme", site_url="https://acme.dev"),
+        site_contract=SiteContract(mode="handoff", framework="dotsy", file_extension=".md"),
+    )
+    page = out["extra_files"]["dotsy/blog/branching-guide.html"]
+    head, rest = page.split("</head>", 1)
+    assert head.startswith("<head>")
+    assert "<title>Branching &lt;Guide&gt;</title>" in head
+    assert '<meta name="description" content="How teams isolate database changes.">' in head
+    assert 'rel="canonical"' not in page
+    ld = head.split('<script type="application/ld+json">', 1)[1].split("</script>", 1)[0]
+    assert json.loads(ld) == json.loads(out["schema_json_str"])
+    cfg = json.loads(rest.split("<dotsy-config>", 1)[1].split("</dotsy-config>", 1)[0])
+    assert cfg == {"date": "2026-11-14", "tags": ["postgres", "devops"]}
+    assert rest.count("<article>") == 1 and rest.rstrip().endswith("</article>")
+    assert "<h1>Branching &lt;Guide&gt;</h1>" in rest
+    assert "<h2>Details</h2>" in rest
+    assert "## dotsy Target" in out["agent_handoff_md"]
+    assert 'put_post("blog/branching-guide.html"' in out["agent_handoff_md"]
+    assert "@dotsy-ai/cli@latest push" in out["agent_handoff_md"]
+
+
+def test_non_dotsy_targets_have_no_dotsy_output():
+    out = adapt_article_for_target(
+        raw_formatted_mdx="---\ntitle: 'T'\ndescription: 'D'\n---\n\nBody.\n",
+        slug="t",
+        keyword="k",
+        brand_profile=BrandProfile(company_name="Acme", site_url="https://acme.dev"),
+        site_contract=SiteContract(mode="handoff", framework="webflow", file_extension=".md"),
+    )
+    assert not any(k.startswith("dotsy/") for k in out["extra_files"])
+    assert "## dotsy Target" not in out["agent_handoff_md"]
 
 
 def test_learn_site_contract_detects_nextjs_repo_and_frontmatter(tmp_path):
