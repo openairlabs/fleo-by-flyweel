@@ -726,7 +726,7 @@ def build_dotsy_post_page(
 _DOTSY_HANDOFF_SECTION = """
 ## dotsy Target — Publish With the dotsy MCP or CLI
 This article targets a dotsy site. A dotsy post is one HTML page under the site's `blog/` folder, served at `/blog/<slug>`. Fleo already generated it: `dotsy/blog/{slug}.html` next to this file holds `<head>` (title, meta description, Open Graph, JSON-LD), a `<dotsy-config>` block (date, tags, author) and the article HTML in one root `<article>`.
-- **MCP** (`https://mcp.dotsy.ai/mcp`): call `get_skill('blog')`, then `put_post("blog/{slug}.html", {{ meta, body }})` with `meta.title`, `meta.date`, `meta.excerpt` (the description), `meta.tags`, `meta.author` from CANONICAL METADATA and `body` = the article HTML in a single root `<article>`. If the site has more than one collection, ask which one. Then `publish_site`.
+- **MCP** (the dotsy MCP server): call `get_skill('blog')`, then `put_post("blog/{slug}.html", {{ meta, body }})` with `meta.title`, `meta.date`, `meta.excerpt` (the description), `meta.tags`, `meta.author` from CANONICAL METADATA and `body` = the article HTML in a single root `<article>`. If the site has more than one collection, ask which one. Then `publish_site`.
 - **CLI**: `npx -y @dotsy-ai/cli@latest push <site> <this-folder>/dotsy --publish` pushes `blog/{slug}.html` as a post. Use `--dry-run` first to see the diff.
 - Do not add a canonical link by hand and keep the JSON-LD block as is. Keep the article copy verbatim (Step 4).
 """
