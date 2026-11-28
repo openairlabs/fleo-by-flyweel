@@ -197,7 +197,7 @@ def test_dotsy_target_emits_post_page_and_handoff_section():
     ld = head.split('<script type="application/ld+json">', 1)[1].split("</script>", 1)[0]
     assert json.loads(ld) == json.loads(out["schema_json_str"])
     cfg = json.loads(rest.split("<dotsy-config>", 1)[1].split("</dotsy-config>", 1)[0])
-    assert cfg == {"date": "2026-11-14", "tags": ["postgres", "devops"]}
+    assert cfg == {"date": "2026-11-14", "tags": ["postgres", "devops"], "author": "Acme Team"}
     assert rest.count("<article>") == 1 and rest.rstrip().endswith("</article>")
     assert "<h1>Branching &lt;Guide&gt;</h1>" in rest
     assert "<h2>Details</h2>" in rest

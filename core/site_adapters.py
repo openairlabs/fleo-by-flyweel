@@ -689,6 +689,7 @@ def build_dotsy_post_page(
     description: str,
     date: Any,
     tags: List[Any],
+    author: str = "",
     body_html: str,
     jsonld_graph: Dict[str, Any],
 ) -> str:
@@ -703,6 +704,8 @@ def build_dotsy_post_page(
     clean_tags = [str(t) for t in (tags or []) if str(t).strip()]
     if clean_tags:
         config["tags"] = clean_tags
+    if str(author or "").strip():
+        config["author"] = str(author).strip()
     config_json = json.dumps(config, ensure_ascii=False).replace("<", "\\u003c")
     return (
         "<head>\n"
@@ -722,7 +725,7 @@ def build_dotsy_post_page(
 
 _DOTSY_HANDOFF_SECTION = """
 ## dotsy Target — Publish With the dotsy MCP or CLI
-This article targets a dotsy site. A dotsy post is one HTML page under the site's `blog/` folder, served at `/blog/<slug>`. Fleo already generated it: `dotsy/blog/{slug}.html` next to this file holds `<head>` (title, meta description, Open Graph, JSON-LD), a `<dotsy-config>` block (date, tags) and the article HTML in one root `<article>`.
+This article targets a dotsy site. A dotsy post is one HTML page under the site's `blog/` folder, served at `/blog/<slug>`. Fleo already generated it: `dotsy/blog/{slug}.html` next to this file holds `<head>` (title, meta description, Open Graph, JSON-LD), a `<dotsy-config>` block (date, tags, author) and the article HTML in one root `<article>`.
 - **MCP** (`https://mcp.dotsy.ai/mcp`): call `get_skill('blog')`, then `put_post("blog/{slug}.html", {{ meta, body }})` with `meta.title`, `meta.date`, `meta.excerpt` (the description), `meta.tags`, `meta.author` from CANONICAL METADATA and `body` = the article HTML in a single root `<article>`. If the site has more than one collection, ask which one. Then `publish_site`.
 - **CLI**: `npx -y @dotsy-ai/cli@latest push <site> <this-folder>/dotsy --publish` pushes `blog/{slug}.html` as a post. Use `--dry-run` first to see the diff.
 - Do not add a canonical link by hand and keep the JSON-LD block as is. Keep the article copy verbatim (Step 4).
@@ -974,6 +977,7 @@ def adapt_article_for_target(
             description=str(fm_data.get("description", "")),
             date=fm_data.get("publishDate", ""),
             tags=list(fm_data.get("tags") or []),
+            author=author_obj.name,
             body_html=cms_html,
             jsonld_graph=jsonld_graph,
         )
