@@ -46,6 +46,7 @@ const STACK_OPTIONS = [
   {value: 'astro', label: 'Astro — Content Collections (.mdx / .md)'},
   {value: 'webflow', label: 'Webflow — Rich Text HTML + CMS CSV + Head Schema'},
   {value: 'framer', label: 'Framer — CMS Markdown + CSV + Head Schema'},
+  {value: 'dotsy', label: 'dotsy — Blog post HTML page (push with MCP or CLI)'},
   {value: 'nuxt', label: 'Nuxt — @nuxt/content (.md)'},
   {value: 'sveltekit', label: 'SvelteKit — mdsvex (.md / .svx)'},
   {value: 'remix', label: 'Remix / React Router v7'},

@@ -5,6 +5,7 @@ Supports the top startup website stacks in one flat module (ponytail style: zero
 - `astro`     (Astro 4/5/6 Content Collections `.mdx` / `.md`)
 - `webflow`   (Webflow CMS Rich Text HTML + CSV import + Head JSON-LD snippet)
 - `framer`    (Framer CMS Markdown/CSV import + Head JSON-LD snippet)
+- `dotsy`     (dotsy blog post page `dotsy/blog/<slug>.html`: `<head>` + JSON-LD + `<dotsy-config>` + article HTML)
 - `nuxt`      (Nuxt 3/4 `@nuxt/content` `.md`)
 - `sveltekit` (SvelteKit `mdsvex` `.md` / `.svx`)
 - `remix`     (Remix / React Router v7 `.md` / `.mdx`)
@@ -30,13 +31,14 @@ from .schema_generator import SchemaGenerator
 
 logger = logging.getLogger(__name__)
 
-FrameworkId = Literal["nextjs", "astro", "webflow", "framer", "nuxt", "sveltekit", "remix", "markdown"]
+FrameworkId = Literal["nextjs", "astro", "webflow", "framer", "dotsy", "nuxt", "sveltekit", "remix", "markdown"]
 
 SUPPORTED_FRAMEWORKS: tuple[FrameworkId, ...] = (
     "nextjs",
     "astro",
     "webflow",
     "framer",
+    "dotsy",
     "nuxt",
     "sveltekit",
     "remix",
@@ -48,6 +50,7 @@ FRAMEWORK_LABELS: Dict[str, str] = {
     "astro": "Astro (Content Collections)",
     "webflow": "Webflow CMS (HTML + CSV + Schema)",
     "framer": "Framer CMS (Markdown + CSV + Schema)",
+    "dotsy": "dotsy (blog post HTML page + Schema)",
     "nuxt": "Nuxt (@nuxt/content)",
     "sveltekit": "SvelteKit (mdsvex)",
     "remix": "Remix / React Router",
@@ -679,6 +682,56 @@ def _ensure_body_faq_and_sources(body: str, faq_items: List[Dict[str, str]], kee
     return result
 
 
+def build_dotsy_post_page(
+    *,
+    title: str,
+    seo_title: str,
+    description: str,
+    date: Any,
+    tags: List[Any],
+    author: str = "",
+    body_html: str,
+    jsonld_graph: Dict[str, Any],
+) -> str:
+    """Complete dotsy post page: verbatim `<head>` (SEO + JSON-LD), `<dotsy-config>` list data, then one root `<article>`.
+
+    No canonical link is emitted; dotsy adds its own. Pushed as content key `blog/<slug>.html`.
+    """
+    esc = lambda v: html.escape(str(v or ""), quote=True)
+    config: Dict[str, Any] = {}
+    if date:
+        config["date"] = str(date)
+    clean_tags = [str(t) for t in (tags or []) if str(t).strip()]
+    if clean_tags:
+        config["tags"] = clean_tags
+    if str(author or "").strip():
+        config["author"] = str(author).strip()
+    config_json = json.dumps(config, ensure_ascii=False).replace("<", "\\u003c")
+    return (
+        "<head>\n"
+        f"  <title>{esc(seo_title or title)}</title>\n"
+        f'  <meta name="description" content="{esc(description)}">\n'
+        f'  <meta property="og:title" content="{esc(seo_title or title)}">\n'
+        f'  <meta property="og:description" content="{esc(description)}">\n'
+        '  <meta property="og:type" content="article">\n'
+        '  <script type="application/ld+json">\n'
+        f"{safe_jsonld_dumps(jsonld_graph)}\n"
+        "  </script>\n"
+        "</head>\n"
+        f"<dotsy-config>\n{config_json}\n</dotsy-config>\n"
+        f"<article>\n<h1>{esc(title)}</h1>\n{body_html}\n</article>\n"
+    )
+
+
+_DOTSY_HANDOFF_SECTION = """
+## dotsy Target — Publish With the dotsy MCP or CLI
+This article targets a dotsy site. A dotsy post is one HTML page under the site's `blog/` folder, served at `/blog/<slug>`. Fleo already generated it: `dotsy/blog/{slug}.html` next to this file holds `<head>` (title, meta description, Open Graph, JSON-LD), a `<dotsy-config>` block (date, tags, author) and the article HTML in one root `<article>`.
+- **MCP** (the dotsy MCP server): call `get_skill('blog')`, then `put_post("blog/{slug}.html", {{ meta, body }})` with `meta.title`, `meta.date`, `meta.excerpt` (the description), `meta.tags`, `meta.author` from CANONICAL METADATA and `body` = the article HTML in a single root `<article>`. If the site has more than one collection, ask which one. Then `publish_site`.
+- **CLI**: `npx -y @dotsy-ai/cli@latest push <site> <this-folder>/dotsy --publish` pushes `blog/{slug}.html` as a post. Use `--dry-run` first to see the diff.
+- Do not add a canonical link by hand and keep the JSON-LD block as is. Keep the article copy verbatim (Step 4).
+"""
+
+
 def build_agent_handoff_markdown(
     *,
     slug: str,
@@ -733,6 +786,8 @@ def build_agent_handoff_markdown(
         safe_body,
     )
 
+    dotsy_section = _DOTSY_HANDOFF_SECTION.format(slug=slug) if site_contract.framework == "dotsy" else ""
+
     return f"""<!-- FLEO BY FLYWEEL — UNIVERSAL AGENT PUBLISH & SEO/AEO ADAPTATION PACKET -->
 # AGENT INSTRUCTIONS: Adapt & Publish This SEO/AEO Article{score_badge}
 
@@ -771,7 +826,7 @@ You are integrating a researched, citation-verified, SEO + AEO (Answer-Engine Op
 
 ## Step 5 — Build & Verify
 Run the site's typecheck/build (`next build`, `astro check`, `nuxi typecheck`, `svelte-check`, etc.) and fix any frontmatter type mismatch or MDX escaping issue before reporting completion.
-
+{dotsy_section}
 ---
 
 ## CANONICAL METADATA
@@ -914,6 +969,18 @@ def adapt_article_for_target(
         }
         writer.writerow({k: _csv_safe(v) for k, v in row.items()})
         extra_files[f"{slug}.cms.csv"] = csv_buf.getvalue()
+
+    if fw == "dotsy":
+        extra_files[f"dotsy/blog/{slug}.html"] = build_dotsy_post_page(
+            title=str(fm_data.get("title", "")),
+            seo_title=str((fm_data.get("seo") or {}).get("title") or fm_data.get("title", "")),
+            description=str(fm_data.get("description", "")),
+            date=fm_data.get("publishDate", ""),
+            tags=list(fm_data.get("tags") or []),
+            author=author_obj.name,
+            body_html=cms_html,
+            jsonld_graph=jsonld_graph,
+        )
 
     handoff_md = build_agent_handoff_markdown(
         slug=slug,

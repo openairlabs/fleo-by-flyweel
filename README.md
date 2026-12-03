@@ -86,7 +86,7 @@ On your first run, Fleo opens a full-screen, arrow-key guided wizard:
 
 3. **Step 3 · Your Company & Brand:** Paste your website URL (e.g. `https://yourstartup.com`) and Fleo scans your pages to learn your products, pricing, audience pain points, competitors, and tone. *(No live site yet? Pick the 5-question interview instead.)*
 
-4. **Step 4 · How You Publish:** Pick **Agent Handoff Packet (`agent-handoff.md`)** *(Recommended; works safely with `Next.js`, `Astro`, `Webflow`, `Framer`, `Nuxt`, `SvelteKit`, `Remix`, or `Markdown`)*, **or** connect a local website repo for direct file publishing *(Experimental, best-effort for standard blogs; see [Option C](#option-c-direct-publish-to-a-local-website-repo-experimental))*.
+4. **Step 4 · How You Publish:** Pick **Agent Handoff Packet (`agent-handoff.md`)** *(Recommended; works safely with `Next.js`, `Astro`, `Webflow`, `Framer`, `dotsy`, `Nuxt`, `SvelteKit`, `Remix`, or `Markdown`)*, **or** connect a local website repo for direct file publishing *(Experimental, best-effort for standard blogs; see [Option C](#option-c-direct-publish-to-a-local-website-repo-experimental))*.
 
 5. **Step 5 · Write Your First Article:** Type a topic (or press **`Ctrl+G`** to have Fleo brainstorm high-intent article ideas for your audience), press **`Enter`**, and watch each research and writing stage complete live.
 
@@ -129,7 +129,7 @@ Fleo optimizes every article for **both at the same time**.
 
 - **Pennies Per Article, Zero SaaS Lock-In:** Fleo is 100% free and Apache-2.0 licensed. Bring your own [OpenRouter](https://openrouter.ai/keys) key and pay raw model cost: roughly **$0.23 per 2,500-word article** on the default Balanced preset (or **~$0.76** on Max flagship models), instead of $200–$500/month content subscriptions.
 
-- **Works With Any Website Stack:** Native exports for **Next.js**, **Astro**, **Webflow**, **Framer**, **Nuxt**, **SvelteKit**, **Remix**, and **Universal Markdown**.
+- **Works With Any Website Stack:** Native exports for **Next.js**, **Astro**, **Webflow**, **Framer**, **dotsy**, **Nuxt**, **SvelteKit**, **Remix**, and **Universal Markdown**.
 
 - **"Drop Into Any AI Builder" Mode (`agent-handoff.md`):** Don't want to connect Fleo to your codebase? Every run generates a single `agent-handoff.md` file you can paste or drag into **Lovable, Bolt, v0, Cursor, Claude Code, Windsurf, or OpenCode**. It tells your builder exactly how to publish the post with full SEO/AEO intact.
 
@@ -151,6 +151,7 @@ output/generations/2026-11-15_your-article-slug/
 ├── <slug>.webflow.html       # (Webflow / Framer mode) Clean CMS Rich Text HTML
 ├── <slug>.cms.csv            # (Webflow / Framer mode) 1-click CMS collection CSV import
 ├── <slug>.head-schema.html   # (Webflow / Framer mode) Copy-paste <script type="application/ld+json"> snippet
+├── dotsy/blog/<slug>.html    # (dotsy mode) Complete post page: <head> meta + JSON-LD, <dotsy-config>, article HTML
 └── metadata.json             # 0–100 Quality Scorecard, word count, models used, and exact USD cost
 ```
 
@@ -471,6 +472,7 @@ Many teams use OpenRouter with **BYOK (Bring Your Own Key)** for a single provid
 | `remix` | `final.mdx` | Remix MDX route/collection frontmatter + clean portable body, `schema.json` + `agent-handoff.md` |
 | `webflow` | `final.md` + extras | Generates `<slug>.webflow.html` (Rich Text), `<slug>.cms.csv` (formula-sanitized CSV), and `<slug>.head-schema.html` |
 | `framer` | `final.md` + extras | Generates `<slug>.framer.html` (Rich Text), `<slug>.cms.csv` (formula-sanitized CSV), and `<slug>.head-schema.html` |
+| `dotsy` | `final.md` + extras | Generates `dotsy/blog/<slug>.html` (post page: `<head>` meta + JSON-LD, `<dotsy-config>`, article HTML); publish with `npx -y @dotsy-ai/cli@latest push <site> <generation-dir>/dotsy --publish` or the dotsy MCP `put_post`; `agent-handoff.md` gets a dotsy section |
 | `markdown` | `final.md` | Pure portable CommonMark + GFM tables, visible FAQs, `schema.json`, and `agent-handoff.md` |
 
 <br />
